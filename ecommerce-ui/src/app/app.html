@@ -1,0 +1,306 @@
+<main class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">EC</span>
+      <div>
+        <h1>Ecommerce</h1>
+        <p>Operations UI</p>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button type="button" [class.active]="activeTab() === 'dashboard'" (click)="setTab('dashboard')">Dashboard</button>
+      <button type="button" [class.active]="activeTab() === 'products'" (click)="setTab('products')">Products</button>
+      <button type="button" [class.active]="activeTab() === 'customers'" (click)="setTab('customers')">Customers</button>
+      <button type="button" [class.active]="activeTab() === 'orders'" (click)="setTab('orders')">Orders</button>
+    </nav>
+  </aside>
+
+  <section class="workspace">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Spring Boot API</p>
+        <h2>{{ pageTitle() }}</h2>
+      </div>
+      <button type="button" class="icon-button" title="Refresh data" (click)="loadData()" [disabled]="loading()">
+        <span aria-hidden="true">↻</span>
+      </button>
+    </header>
+
+    @if (error()) {
+      <div class="alert error">{{ error() }}</div>
+    }
+
+    @if (success()) {
+      <div class="alert success">{{ success() }}</div>
+    }
+
+    @if (activeTab() === 'dashboard') {
+      <section class="metrics-grid">
+        <article class="metric">
+          <span>Products</span>
+          <strong>{{ products().length }}</strong>
+        </article>
+        <article class="metric">
+          <span>Customers</span>
+          <strong>{{ customers().length }}</strong>
+        </article>
+        <article class="metric">
+          <span>Orders</span>
+          <strong>{{ orders().length }}</strong>
+        </article>
+        <article class="metric">
+          <span>Revenue</span>
+          <strong>{{ orderTotal() | currency:'INR':'symbol':'1.0-0' }}</strong>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h3>Recent Orders</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (order of orders().slice(0, 8); track order.id) {
+                <tr>
+                  <td>#{{ order.id }}</td>
+                  <td>{{ order.customer.name }}</td>
+                  <td>{{ order.items.length }}</td>
+                  <td>{{ order.totalAmount | currency:'INR' }}</td>
+                  <td><span class="status">{{ order.status }}</span></td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="empty">No orders yet</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (activeTab() === 'products') {
+      <section class="split-layout">
+        <form class="panel form-panel" (ngSubmit)="saveProduct()">
+          <div class="panel-header">
+            <h3>{{ editingProductId() ? 'Edit Product' : 'Add Product' }}</h3>
+            @if (editingProductId()) {
+              <button type="button" class="secondary" (click)="resetProductForm()">Cancel</button>
+            }
+          </div>
+
+          <label>
+            Name
+            <input name="productName" [(ngModel)]="productForm.name" required />
+          </label>
+          <label>
+            Description
+            <textarea name="productDescription" [(ngModel)]="productForm.description" required></textarea>
+          </label>
+          <div class="field-row">
+            <label>
+              Price
+              <input name="productPrice" type="number" min="0.01" step="0.01" [(ngModel)]="productForm.price" required />
+            </label>
+            <label>
+              Stock
+              <input name="productStock" type="number" min="0" [(ngModel)]="productForm.stockQuantity" required />
+            </label>
+          </div>
+          <button type="submit" class="primary">{{ editingProductId() ? 'Update Product' : 'Create Product' }}</button>
+        </form>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h3>Product Catalog</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (product of products(); track product.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ product.name }}</strong>
+                      <span>{{ product.description }}</span>
+                    </td>
+                    <td>{{ product.price | currency:'INR' }}</td>
+                    <td>{{ product.stockQuantity }}</td>
+                    <td class="actions">
+                      <button type="button" class="secondary" (click)="editProduct(product)">Edit</button>
+                      <button type="button" class="danger" (click)="deleteProduct(product.id)">Delete</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    }
+
+    @if (activeTab() === 'customers') {
+      <section class="split-layout">
+        <form class="panel form-panel" (ngSubmit)="saveCustomer()">
+          <div class="panel-header">
+            <h3>{{ editingCustomerId() ? 'Edit Customer' : 'Add Customer' }}</h3>
+            @if (editingCustomerId()) {
+              <button type="button" class="secondary" (click)="resetCustomerForm()">Cancel</button>
+            }
+          </div>
+
+          <label>
+            Name
+            <input name="customerName" [(ngModel)]="customerForm.name" required />
+          </label>
+          <label>
+            Email
+            <input name="customerEmail" type="email" [(ngModel)]="customerForm.email" required />
+          </label>
+          <label>
+            Address
+            <textarea name="customerAddress" [(ngModel)]="customerForm.address" required></textarea>
+          </label>
+          <button type="submit" class="primary">{{ editingCustomerId() ? 'Update Customer' : 'Create Customer' }}</button>
+        </form>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h3>Customers</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Address</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (customer of customers(); track customer.id) {
+                  <tr>
+                    <td>{{ customer.name }}</td>
+                    <td>{{ customer.email }}</td>
+                    <td>{{ customer.address }}</td>
+                    <td class="actions">
+                      <button type="button" class="secondary" (click)="editCustomer(customer)">Edit</button>
+                      <button type="button" class="danger" (click)="deleteCustomer(customer.id)">Delete</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    }
+
+    @if (activeTab() === 'orders') {
+      <section class="split-layout">
+        <form class="panel form-panel" (ngSubmit)="createOrder()">
+          <div class="panel-header">
+            <h3>Create Order</h3>
+          </div>
+
+          <label>
+            Customer
+            <select name="orderCustomer" [(ngModel)]="orderForm.customerId" required>
+              <option [ngValue]="null">Select customer</option>
+              @for (customer of customers(); track customer.id) {
+                <option [ngValue]="customer.id">{{ customer.name }} - {{ customer.email }}</option>
+              }
+            </select>
+          </label>
+
+          <div class="order-lines">
+            @for (item of orderForm.items; track $index) {
+              <div class="order-line">
+                <label>
+                  Product
+                  <select name="product{{$index}}" [(ngModel)]="item.productId" required>
+                    <option [ngValue]="null">Select product</option>
+                    @for (product of products(); track product.id) {
+                      <option [ngValue]="product.id">{{ product.name }} ({{ product.stockQuantity }} left)</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  Qty
+                  <input name="quantity{{$index}}" type="number" min="1" [(ngModel)]="item.quantity" required />
+                </label>
+                <button type="button" class="icon-button" title="Remove item" (click)="removeOrderItem($index)" [disabled]="orderForm.items.length === 1">×</button>
+              </div>
+            }
+          </div>
+
+          <button type="button" class="secondary" (click)="addOrderItem()">Add Item</button>
+          <button type="submit" class="primary">Place Order</button>
+        </form>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h3>Orders</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (order of orders(); track order.id) {
+                  <tr>
+                    <td>
+                      <strong>#{{ order.id }}</strong>
+                      <span>{{ order.items.length }} item(s)</span>
+                    </td>
+                    <td>{{ order.customer.name }}</td>
+                    <td>{{ order.totalAmount | currency:'INR' }}</td>
+                    <td><span class="status">{{ order.status }}</span></td>
+                    <td>
+                      <select class="status-select" [ngModel]="order.status" (ngModelChange)="updateOrderStatus(order.id, $event)" name="status{{order.id}}">
+                        <option value="CREATED">CREATED</option>
+                        <option value="PAID">PAID</option>
+                        <option value="SHIPPED">SHIPPED</option>
+                        <option value="CANCELLED">CANCELLED</option>
+                      </select>
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="5" class="empty">No orders yet</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    }
+  </section>
+</main>
